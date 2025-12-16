@@ -1,19 +1,46 @@
+# app/utils/email_service.py
+from flask_mail import Message
+from app.extensions import mail
+from flask import current_app
 import threading
 
-def send_async_email(app, subject, recipient, body):
-    """
-    Simulates sending an email in a background thread to avoid blocking the API.
-    """
+def _send_async_email(app, msg):
+    """Internal function to send email within the app context"""
     with app.app_context():
-        # In Production: using flask_mail.Message logic here
-        print(f"\n[EMAIL MOCK] To: {recipient}")
-        print(f"Subject: {subject}")
-        print(f"Body: {body}\n")
+        try:
+            mail.send(msg)
+            print(f"Email sent to {msg.recipients}")
+        except Exception as e:
+            print(f"Failed to send email: {e}")
 
 def send_user_credentials(email, name, user_id, password):
-    from flask import current_app
-    # Run in a separate thread so the user gets an instant API response
-    app = current_app._get_current_object()
-    msg_body = f"Hello {name},\n\nYour account has been created.\nID: {user_id}\nPassword: {password}\n\nPlease login and change your password."
+    """
+    Constructs the message and starts the background thread.
+    """
+    subject = "Welcome to College Portal - Account Details"
     
-    threading.Thread(target=send_async_email, args=(app, "Welcome to College Portal", email, msg_body)).start()
+    body = f"""
+    Dear {name},
+
+    Welcome to the College Portal. Your account has been successfully created.
+
+    Here are your login credentials:
+    --------------------------------
+    User ID:  {user_id}
+    Password: {password}
+    --------------------------------
+
+    Please login immediately and change your password.
+
+    Regards,
+    IT Administration
+    """
+
+    # Get the current app object to pass to the thread
+    app = current_app._get_current_object()
+    
+    msg = Message(subject=subject, recipients=[email], body=body)
+    
+    # Send in background thread
+    thr = threading.Thread(target=_send_async_email, args=(app, msg))
+    thr.start()

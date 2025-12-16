@@ -1,6 +1,6 @@
 from flask import Flask
 from app.config import DevelopmentConfig
-from app.extensions import db, migrate, jwt, ma
+from app.extensions import db, migrate, jwt, ma, mail
 
 def create_app(config_class=DevelopmentConfig):
     app = Flask(__name__)
@@ -11,6 +11,7 @@ def create_app(config_class=DevelopmentConfig):
     migrate.init_app(app, db)
     jwt.init_app(app)
     ma.init_app(app)
+    mail.init_app(app) # <--- Add this line
 
     # Register Blueprints
     from app.api.auth import auth_bp
